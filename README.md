@@ -30,6 +30,8 @@ Marketplaceに登録していないので、checkoutして利用してくださ�
         wait-for-stopped: true
         # 省略時はサービスの設定を引き継ぐ。サービスが FARGATE_SPOT でも、マイグレーション等を Spot の中断から守りたいときに指定する
         capacity-provider-strategy: '[{"capacityProvider":"FARGATE","weight":1}]'
+        # 省略時はポーリングの間隔が最大 120 秒まで伸び、タスクの停止から最大 2 分ほど遅れてステップが終わる
+        wait-max-delay-seconds: 10
 ```
 
 See [action.yml](action.yml) for the full documentation for this action's inputs and outputs.

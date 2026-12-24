@@ -26,6 +26,9 @@ inputs:
   capacity-provider-strategy:
     description: 'The capacity provider strategy to run the task with, in JSON (e.g. [{"capacityProvider":"FARGATE","weight":1}]). Defaults to the ECS service configuration.'
     required: false
+  wait-max-delay-seconds:
+    description: 'Maximum delay in seconds between polling attempts while waiting for the task to stop. If not set, the AWS SDK backs off exponentially up to 120 seconds, so the step can finish up to 2 minutes after the task has stopped.'
+    required: false
 outputs:
   task-arn:
     description: 'The ARN of the started ECS task'

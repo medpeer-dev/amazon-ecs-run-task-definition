@@ -151,6 +151,48 @@ describe('Run a task', () => {
         expect(core.info).toBeCalledWith("Task started. Watch this task's details in the Amazon ECS console: https://console.aws.amazon.com/ecs/home?fake-region#/clusters/cluster-789/tasks/01234-abcd/details");
     });
 
+    test.each([
+        ['the given maximum delay', '10', { maxDelay: 10 }],
+        ['the minimum delay of the SDK when a smaller value is given', '3', { minDelay: 3, maxDelay: 3 }],
+        ['the default of the SDK when it is omitted', '', {}],
+    ])('waits for stopped state with %s', async (_name, input, expected) => {
+        waitUntilTasksStopped.mockResolvedValue({ state: 'SUCCESS' });
+
+        core.getInput = jest
+            .fn()
+            .mockReturnValueOnce('task:1')                   // task-definition
+            .mockReturnValueOnce('container-123')            // container
+            .mockReturnValueOnce('["echo", "Hello, World"]') // command
+            .mockReturnValueOnce('service-456')              // service
+            .mockReturnValueOnce('cluster-789')              // cluster
+            .mockReturnValueOnce('true')                     // wait-for-stopped
+            .mockReturnValueOnce('')                         // capacity-provider-strategy
+            .mockReturnValueOnce(input);                     // wait-max-delay-seconds
+
+        await run();
+
+        expect(core.setFailed).toHaveBeenCalledTimes(0);
+        expect(waitUntilTasksStopped.mock.calls[0][0]).toEqual({ client: expect.anything(), maxWaitTime: 600, ...expected });
+    });
+
+    test.each(['0', '-1', '1.5', 'abc'])('fails before starting a task when wait-max-delay-seconds is %s', async (input) => {
+        core.getInput = jest
+            .fn()
+            .mockReturnValueOnce('task:1')                   // task-definition
+            .mockReturnValueOnce('container-123')            // container
+            .mockReturnValueOnce('["echo", "Hello, World"]') // command
+            .mockReturnValueOnce('service-456')              // service
+            .mockReturnValueOnce('cluster-789')              // cluster
+            .mockReturnValueOnce('true')                     // wait-for-stopped
+            .mockReturnValueOnce('')                         // capacity-provider-strategy
+            .mockReturnValueOnce(input);                     // wait-max-delay-seconds
+
+        await run();
+
+        expect(core.setFailed).toHaveBeenCalledWith(`wait-max-delay-seconds must be a positive integer: ${input}`);
+        expect(RunTaskCommand).toHaveBeenCalledTimes(0);
+    });
+
     test('run a task with the given capacity provider strategy instead of the service configuration', async () => {
         core.getInput = jest
             .fn()

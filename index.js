@@ -1,6 +1,9 @@
 const core = require('@actions/core');
 const { ECSClient, DescribeServicesCommand, RunTaskCommand, DescribeTasksCommand, waitUntilTasksStopped } = require('@aws-sdk/client-ecs');
 
+// waitUntilTasksStopped の minDelay のデフォルト（秒）
+const DEFAULT_MIN_DELAY = 6;
+
 function parseCommand(command) {
   // for backwards compatibility
   if (command[0] === '[') {
@@ -9,6 +12,20 @@ function parseCommand(command) {
 
   const separator = command.includes("\n") ? "\n" : " ";
   return command.split(separator).map(s => s.trim());
+}
+
+// 省略時は空を返し、SDK のデフォルト（minDelay 6 秒、maxDelay 120 秒）を使う
+function parseWaitDelay(input) {
+  if (!input) {
+    return {};
+  }
+  if (!/^[1-9][0-9]*$/.test(input)) {
+    throw new Error(`wait-max-delay-seconds must be a positive integer: ${input}`);
+  }
+
+  const maxDelay = Number(input);
+  // SDK は minDelay が maxDelay より大きいとエラーにする
+  return maxDelay < DEFAULT_MIN_DELAY ? { minDelay: maxDelay, maxDelay } : { maxDelay };
 }
 
 async function run() {
@@ -25,6 +42,7 @@ async function run() {
     const cluster = core.getInput('cluster', { required: true });
     const waitForStopped = core.getInput('wait-for-stopped', { required: false });
     const capacityProviderStrategy = core.getInput('capacity-provider-strategy', { required: false });
+    const waitDelay = parseWaitDelay(core.getInput('wait-max-delay-seconds', { required: false }));
 
     // Fetch the configuration from a service
     core.debug('Fetch the configuration');
@@ -76,7 +94,7 @@ async function run() {
     // Wait for the task to stop
     if (waitForStopped && waitForStopped.toLowerCase() === 'true') {
       await waitUntilTasksStopped(
-        { client: ecs, maxWaitTime: 600 },
+        { client: ecs, maxWaitTime: 600, ...waitDelay },
         { cluster: cluster, tasks: [taskArn] }
       );
 
