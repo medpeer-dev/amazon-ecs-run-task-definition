@@ -19,11 +19,12 @@ function parseWaitDelay(input) {
   if (!input) {
     return {};
   }
-  if (!/^[1-9][0-9]*$/.test(input)) {
+
+  const maxDelay = Number(input);
+  if (!/^[1-9][0-9]*$/.test(input) || !Number.isSafeInteger(maxDelay)) {
     throw new Error(`wait-max-delay-seconds must be a positive integer: ${input}`);
   }
 
-  const maxDelay = Number(input);
   // SDK は minDelay が maxDelay より大きいとエラーにする
   return maxDelay < DEFAULT_MIN_DELAY ? { minDelay: maxDelay, maxDelay } : { maxDelay };
 }

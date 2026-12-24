@@ -175,7 +175,7 @@ describe('Run a task', () => {
         expect(waitUntilTasksStopped.mock.calls[0][0]).toEqual({ client: expect.anything(), maxWaitTime: 600, ...expected });
     });
 
-    test.each(['0', '-1', '1.5', 'abc'])('fails before starting a task when wait-max-delay-seconds is %s', async (input) => {
+    test.each(['0', '-1', '1.5', 'abc', '9007199254740992', '9'.repeat(400)])('fails before starting a task when wait-max-delay-seconds is %s', async (input) => {
         core.getInput = jest
             .fn()
             .mockReturnValueOnce('task:1')                   // task-definition
